@@ -201,6 +201,8 @@ export interface ISiteState {
   contentTypes?: Record<string, IContentTypeState | null>
   /** Ids of the active web features, lower case. */
   features?: string[]
+  /** Ids of the active features of the web's site collection, lower case. */
+  siteFeatures?: string[]
   security?: {
     /** By title, `null` when the site collection has no such group. */
     groups: Record<string, IGroupState | null>
@@ -256,6 +258,8 @@ export interface ISiteQuery {
   /** Content type ids. */
   contentTypes?: string[]
   features?: boolean
+  /** The site collection's active features (a template's `scope: 'site'` features). */
+  siteFeatures?: boolean
   security?: { groups: string[] }
   /** The web's associated groups (`security` reads them too). */
   associatedGroups?: boolean
@@ -871,6 +875,12 @@ export async function readSite(
   if (query.features)
     state.features = (
       await conn.web.features.select('DefinitionId')<
+        Array<{ DefinitionId: string }>
+      >()
+    ).map((feature) => bareGuid(feature.DefinitionId))
+  if (query.siteFeatures)
+    state.siteFeatures = (
+      await conn.sp.site.features.select('DefinitionId')<
         Array<{ DefinitionId: string }>
       >()
     ).map((feature) => bareGuid(feature.DefinitionId))

@@ -217,12 +217,23 @@
         "IFeature": {
             "properties": {
                 "deactivate": {
+                    "description": "Deactivate the feature instead of activating it.",
                     "type": "boolean"
                 },
                 "force": {
+                    "description": "Activate a feature that is active again, or force the deactivation.",
                     "type": "boolean"
                 },
                 "id": {
+                    "description": "The feature's id (a GUID, with or without braces).",
+                    "type": "string"
+                },
+                "scope": {
+                    "description": "Where the feature lives: `web` (the default) for a web-scoped feature, `site` for a\nsite-collection-scoped one, which is activated on the web's site collection and needs a site\ncollection administrator. A feature SharePoint refuses is logged as an error and the next one\nis tried.",
+                    "enum": [
+                        "site",
+                        "web"
+                    ],
                     "type": "string"
                 }
             },

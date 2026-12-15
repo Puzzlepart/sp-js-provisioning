@@ -194,9 +194,19 @@ export interface IClientSidePage {
 }
 
 export interface IFeature {
+  /** The feature's id (a GUID, with or without braces). */
   id: string
+  /** Deactivate the feature instead of activating it. */
   deactivate: boolean
+  /** Activate a feature that is active again, or force the deactivation. */
   force: boolean
+  /**
+   * Where the feature lives: `web` (the default) for a web-scoped feature, `site` for a
+   * site-collection-scoped one, which is activated on the web's site collection and needs a site
+   * collection administrator. A feature SharePoint refuses is logged as an error and the next one
+   * is tried.
+   */
+  scope?: 'web' | 'site'
 }
 
 export interface IFileObject {
