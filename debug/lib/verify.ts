@@ -311,7 +311,7 @@ export interface IExpected {
   }
   siteFields?: IExpectedField[]
   contentTypes?: IExpectedContentType[]
-  features?: Array<{ id: string; active: boolean }>
+  features?: Array<{ id: string; active: boolean; site: boolean }>
   security?: { groups: IExpectedGroup[]; web: IExpectedSecurable }
   lists?: IExpectedList[]
   files?: Array<{ url: string }>
@@ -605,7 +605,9 @@ export function expectations(
       case 'Features':
         expected.features = section.map((feature: any) => ({
           id: bareGuid(feature.id),
-          active: !feature.deactivate
+          active: !feature.deactivate,
+          // As the handler reads it: `site` in any letter case, else the web.
+          site: String(feature.scope).toLowerCase() === 'site'
         }))
         break
       case 'Security':
@@ -852,7 +854,12 @@ export function queryOf(expected: IExpected): ISiteQuery {
     query.siteFields = expected.siteFields.map((f) => f.name)
   if (expected.contentTypes)
     query.contentTypes = expected.contentTypes.map((ct) => ct.id)
-  if (expected.features) query.features = true
+  if (expected.features) {
+    if (expected.features.some((feature) => !feature.site))
+      query.features = true
+    if (expected.features.some((feature) => feature.site))
+      query.siteFeatures = true
+  }
   if (expected.security)
     query.security = {
       groups: expected.security.groups.map((group) => group.title)
@@ -1977,11 +1984,13 @@ export function diff(
   }
 
   for (const feature of expected.features || []) {
-    const active = (actual.features || []).includes(feature.id)
+    const active = (
+      (feature.site ? actual.siteFeatures : actual.features) || []
+    ).includes(feature.id)
     if (active !== feature.active)
       f.add(
         'Features',
-        feature.id,
+        feature.site ? `${feature.id} (site collection)` : feature.id,
         feature.active ? 'active' : 'inactive',
         active ? 'active' : 'inactive'
       )

@@ -201,6 +201,7 @@ describe('verify: tokens, per the engine', () => {
       }
     ])
     assert.equal(query.features, true)
+    assert.equal(query.siteFeatures, undefined)
     assert.deepEqual(
       expectations(schema, context, { handlers: ['Features'] }).handlers,
       ['Features']
@@ -809,6 +810,38 @@ describe('verify: what a re-apply leaves as it is', () => {
 })
 
 describe('verify: features, property bag and web settings', () => {
+  it('compares a site-scoped feature with the site collection, not the web', () => {
+    const template = {
+      Features: [
+        { id: 'AAAA0000-0000-0000-0000-000000000001', scope: 'site' },
+        { id: 'aaaa0000-0000-0000-0000-000000000002', scope: 'Site' },
+        { id: 'aaaa0000-0000-0000-0000-000000000003' }
+      ]
+    }
+    const query = queryOf(expectations(template, context))
+    assert.equal(query.features, true)
+    assert.equal(query.siteFeatures, true)
+    assert.equal(
+      queryOf(expectations({ Features: [template.Features[0]] }, context))
+        .features,
+      undefined
+    )
+    // The web has the site-scoped ids active and the site collection the web-scoped one: each is
+    // looked for where the template says.
+    assert.deepEqual(
+      findings(template, {
+        features: [
+          'aaaa0000-0000-0000-0000-000000000002',
+          'aaaa0000-0000-0000-0000-000000000003'
+        ],
+        siteFeatures: ['aaaa0000-0000-0000-0000-000000000001']
+      }),
+      [
+        'Features aaaa0000-0000-0000-0000-000000000002 (site collection): "active" -> "inactive"'
+      ]
+    )
+  })
+
   it('compares features, written property bag entries and settings', () => {
     const template = {
       Features: [

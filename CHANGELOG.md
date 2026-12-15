@@ -7,6 +7,24 @@ For releases older than 1.3.6, see the git history.
 
 ## [Unreleased]
 
+### Added
+
+- `Features` activates and deactivates site-collection-scoped features: `"scope": "site"` on a
+  feature (the default is `"web"`, so templates work unchanged). The feature is read and written
+  on the web's site collection, which needs a site collection administrator; in PP365 the project
+  setup runs as the user, who is one on their own project site. A template can then activate a
+  feature and use what it creates in the same run, as `Features` runs before `Lists` and `Files`
+  (the Agent Assets library of Copilot in SharePoint, for a `SHAREPOINT.md` uploaded by `Files`).
+  `verify` compares a site-scoped feature with the site collection.
+
+### Changed
+
+- A feature SharePoint refuses no longer stops the template: it is logged as an error, naming the
+  feature and the reason, and the next one is tried, as for a failing file or site column. That
+  is a site-scoped feature without `scope: "site"`, one the account may not activate, or one the
+  tenant does not have. In PP365 the setup ends "completed with warnings" where it used to stop
+  at `Features`. A failed read of the web's features still stops the template.
+
 ## [1.6.1] - 2026-11-18
 
 Fixes from PP365 1.15's stress test of 1.6.0 (rows 13, 11, 5, 6 and 17 of
