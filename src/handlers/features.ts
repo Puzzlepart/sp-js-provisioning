@@ -64,7 +64,14 @@ export class Features extends HandlerBase {
           continue
         }
         if (!scopes[scope])
-          scopes[scope] = await this.loadScope(web, scope, context)
+          scopes[scope] = await this.loadScope(
+            web,
+            scope,
+            features
+              .filter((other) => Features.scopeOf(other) === scope)
+              .map((other) => other.id),
+            context
+          )
         const { active } = scopes[scope]
         // The site collection's features could not be read: said once, in `loadScope`.
         if (!active) continue
@@ -135,15 +142,18 @@ export class Features extends HandlerBase {
   /**
    * The features of a scope and the ids active there, read once per scope. The web's are read as
    * before: a failure is thrown. The site collection's are only read for a template that has a
-   * site-scoped feature; a failure is logged as an error, and those features are left out.
+   * site-scoped feature; a failure is logged as one error, naming the template's features that are
+   * left out because of it.
    *
    * @param web - The web
    * @param scope - The scope
+   * @param ids - The ids of the template's features in the scope
    * @param context - Provisioning context
    */
   private async loadScope(
     web: IWeb,
     scope: FeatureScope,
+    ids: string[],
     context?: ProvisioningContext
   ): Promise<IScopeState> {
     if (scope === 'web')
@@ -158,7 +168,9 @@ export class Features extends HandlerBase {
     } catch (error) {
       super.log_error(
         'ProvisionObjects',
-        `The site collection's features could not be read, so its features are left out: ${
+        `The site collection's features could not be read, so the template's site collection feature(s) ${ids
+          .filter((id, index) => ids.indexOf(id) === index)
+          .join(', ')} are left as they are: ${
           readableErrorMessage(error) ?? 'unknown error'
         }`
       )

@@ -23,7 +23,8 @@ import {
   selectExtensions,
   usage,
   UsageError,
-  verifyTargets
+  verifyTargets,
+  withoutSiteFeatures
 } from '../../debug/lib/cli'
 import { authMode, configured, readEnv, ROOT } from '../../debug/lib/env'
 import { sourceOf, startRun } from '../../debug/lib/logs'
@@ -344,6 +345,42 @@ describe('runner: handler plan', () => {
   it('parses --taxonomy', () => {
     assert.equal(parseArgs(['--package', 'p']).taxonomy, false)
     assert.equal(parseArgs(['--package', 'p', '--taxonomy']).taxonomy, true)
+  })
+
+  it('parses --site-features, an option of provision only', () => {
+    assert.equal(parseArgs(['--package', 'p']).siteFeatures, false)
+    assert.equal(
+      parseArgs(['--package', 'p', '--site-features']).siteFeatures,
+      true
+    )
+    assert.throws(
+      () => parseArgs(['--package', 'p', '--site-features'], 'verify'),
+      /--site-features is an option of npm run provision/
+    )
+  })
+
+  it('leaves the site-scoped features out of a template, and says which', () => {
+    // They change the site collection of the target, beyond a confirmed subweb or a scratch web.
+    const schema = {
+      Features: [
+        { id: 'a', scope: 'site' },
+        { id: 'b' },
+        { id: 'c', scope: 'SITE' },
+        { id: 'd', scope: 'web' },
+        { id: 'e', scope: 'farm' }
+      ],
+      Lists: []
+    }
+    const result = withoutSiteFeatures(schema)
+    assert.deepEqual(result.left, ['a', 'c'])
+    assert.deepEqual(
+      result.schema.Features.map((feature: any) => feature.id),
+      ['b', 'd', 'e']
+    )
+    assert.equal(schema.Features.length, 5)
+    const untouched = { Features: [{ id: 'b' }] }
+    assert.equal(withoutSiteFeatures(untouched).schema, untouched)
+    assert.deepEqual(withoutSiteFeatures({ Lists: [] }).left, [])
   })
 
   it('validates --handlers against the engine', () => {

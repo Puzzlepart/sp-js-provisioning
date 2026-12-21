@@ -410,7 +410,7 @@ Responsibilities:
 - Activates or deactivates web features, and with `scope: 'site'` features of the web's site collection (`Site([web, webUrl]).features`; the account must be a site collection administrator).
 - Processes features sequentially.
 - Reads the active features once per scope (the site collection's only when the template has a site-scoped feature) and leaves a feature that is already in the requested state alone (logged at Info): SharePoint refuses to activate an active feature (500) and to deactivate an inactive one (400). `force` still re-activates an active feature; a feature listed twice follows each entry in order.
-- A feature SharePoint refuses (a site-scoped one without `scope: 'site'`, one the account may not activate, one the tenant does not have) is logged as an error, naming it, and the next one is tried; so is a `scope` that is not `web` or `site`. When the site collection's features cannot be read, that is one error and its features are left out. Only a failed read of the web's features stops the template.
+- A feature SharePoint refuses (a site-scoped one without `scope: 'site'`, one the account may not activate, one the tenant does not have) is logged as an error, naming it, and the next one is tried; so is a `scope` that is not `web` or `site`. When the site collection's features cannot be read, that is one error, naming the template's site-scoped features, and they are left as they are. Only a failed read of the web's features stops the template.
 
 Template contract:
 

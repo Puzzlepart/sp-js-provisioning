@@ -252,8 +252,15 @@ describe('Features: site collection scope', () => {
       'GET _api/web/features',
       'POST _api/web/features/add'
     ])
+    // One error for the scope, naming each feature of the template it leaves out, once.
     assert.equal(logs.errors.length, 1)
-    assert.match(logs.errors[0], /site collection's features could not be read/)
+    assert.match(
+      logs.errors[0],
+      new RegExp(
+        `site collection's features could not be read, so the template's site collection feature\\(s\\) ${agentAssets} are left as they are: Access denied\\.$`
+      )
+    )
+    assert.doesNotMatch(logs.errors[0], new RegExp(followingContent))
   })
 
   it('logs a web feature SharePoint refuses and goes on', async () => {

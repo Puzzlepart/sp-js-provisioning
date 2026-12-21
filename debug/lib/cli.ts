@@ -44,6 +44,8 @@ export interface IArgs {
   skipTaxonomy: boolean
   /** `--taxonomy`: also apply the Taxonomy section (the tenant's term store). */
   taxonomy: boolean
+  /** `--site-features`: also apply the `scope: 'site'` features (the web's site collection). */
+  siteFeatures: boolean
   strict: boolean
   twice: boolean
   /** `provision --verify`: diff the template against the web after applying it. */
@@ -58,6 +60,7 @@ export interface IArgs {
 
 /** Options only one command takes. */
 const COMMAND_ONLY: Record<string, Command> = {
+  '--site-features': 'provision',
   '--allow-site': 'provision',
   '--strict': 'provision',
   '--twice': 'provision',
@@ -132,6 +135,7 @@ export function parseArgs(
     parameters: {},
     skipTaxonomy: false,
     taxonomy: false,
+    siteFeatures: false,
     strict: false,
     twice: false,
     verify: false,
@@ -192,6 +196,9 @@ export function parseArgs(
         break
       case '--taxonomy':
         out.taxonomy = true
+        break
+      case '--site-features':
+        out.siteFeatures = true
         break
       case '--strict':
         out.strict = true
@@ -339,6 +346,37 @@ export function planHandlers(
   return {
     run: present.filter((name) => !left(name)),
     skipped: present.filter(left)
+  }
+}
+
+/**
+ * A template without its site-collection-scoped features (`scope: 'site'`, in any letter case, as
+ * the handler reads it), and the ids left out. Such a feature is written on the web's site
+ * collection, which every web of it shares: beyond the target the caller confirmed when that is a
+ * subweb, and beyond what removing a scratch web undoes. The runner and the suites apply them
+ * only when asked (`--site-features`); the library itself applies them as the template says.
+ *
+ * @param schema - The template (not changed)
+ */
+export function withoutSiteFeatures(
+  schema: Record<string, any>
+): {
+  schema: Record<string, any>
+  left: string[]
+} {
+  if (!Array.isArray(schema.Features)) return { schema, left: [] }
+  const isSite = (feature: any) =>
+    !!feature && String(feature.scope).toLowerCase() === 'site'
+  const left = schema.Features.filter(isSite).map((feature: any) =>
+    String(feature.id)
+  )
+  if (!left.length) return { schema, left }
+  return {
+    schema: {
+      ...schema,
+      Features: schema.Features.filter((feature: any) => !isSite(feature))
+    },
+    left
   }
 }
 
@@ -765,6 +803,12 @@ export function usage(
         ]
       : []),
     '  --skip-taxonomy       Drop the Taxonomy section',
+    ...(provision
+      ? [
+          '  --site-features       Also apply features with scope "site": they change the site',
+          '                        collection of the target, which every web of it shares'
+        ]
+      : []),
     ...(provision
       ? [
           '  --strict              Exit 1 when a handler logged an error, not only when one threw',

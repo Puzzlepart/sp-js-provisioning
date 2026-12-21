@@ -20,7 +20,7 @@ const NOT_COVERED: Record<string, string> = {
   'Schema.Parameters':
     'the {parameter:} token is covered by tests/unit (runner, csom); a parameters.json fixture comes with the depth part of Phase 2',
   'IFeature.scope':
-    "tests/unit/features.test.ts pins the requests of a site-scoped feature; no fixture, as it would toggle a feature on the reserved site collection, beyond the suite's scratch web",
+    "tests/unit/features.test.ts pins the requests of a site-scoped feature; no fixture, as it would toggle a feature on the reserved site collection, beyond the suite's scratch web (apply leaves such features out unless asked)",
   'IFileObject.RemoveExistingWebParts': WEB_PARTS,
   'IFileObject.WebParts': WEB_PARTS,
   'IWebPart.Contents': WEB_PARTS,

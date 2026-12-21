@@ -11,7 +11,8 @@ import {
   projectSteps,
   resolveTemplate,
   transformSchema,
-  verifyTargets
+  verifyTargets,
+  withoutSiteFeatures
 } from '../../debug/lib/cli'
 import { ISiteConnection } from '../../debug/lib/connect'
 import { ROOT, skipReason } from '../../debug/lib/env'
@@ -299,6 +300,17 @@ describe('Packages', { skip: packagesSkipReason() }, () => {
         ))
         const handlers = handlerOrder(DefaultHandlerSort)
         const errors: string[] = []
+        // `apply` leaves the site-scoped features out: they would change the reserved site
+        // collection, which removing the scratch web does not undo.
+        const siteFeatures = steps.apply.reduce(
+          (all: string[], step) =>
+            all.concat(withoutSiteFeatures(step.schema).left),
+          []
+        )
+        if (siteFeatures.length)
+          t.diagnostic(
+            `left out the site collection features: ${siteFeatures.join(', ')}`
+          )
         for (const run of [1, 2])
           for (const step of steps.apply) {
             const result = await apply(conn, step.schema)
@@ -315,9 +327,13 @@ describe('Packages', { skip: packagesSkipReason() }, () => {
           }
         const findings: string[] = []
         for (const step of steps.verified) {
-          const result = await verify(conn, step.schema, {
-            handlers: planHandlers(step.schema, handlers).run
-          })
+          const result = await verify(
+            conn,
+            withoutSiteFeatures(step.schema).schema,
+            {
+              handlers: planHandlers(step.schema, handlers).run
+            }
+          )
           for (const finding of result.findings)
             findings.push(
               redact(

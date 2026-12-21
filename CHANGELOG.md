@@ -15,7 +15,12 @@ For releases older than 1.3.6, see the git history.
   setup runs as the user, who is one on their own project site. A template can then activate a
   feature and use what it creates in the same run, as `Features` runs before `Lists` and `Files`
   (the Agent Assets library of Copilot in SharePoint, for a `SHAREPOINT.md` uploaded by `Files`).
-  `verify` compares a site-scoped feature with the site collection.
+  `verify` compares a site-scoped feature with the site collection, compares the last entry of a
+  feature listed twice, and reports a `scope` that is neither as not checked.
+- The runner and the integration suites leave site-scoped features out unless asked
+  (`npm run provision -- --site-features`): they change the site collection of the target, beyond
+  a subweb confirmed with `--allow-site` and beyond what removing a scratch web undoes. The
+  library applies them as the template says.
 
 ### Changed
 

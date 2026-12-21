@@ -25,7 +25,8 @@ import {
   transformSchema,
   usage,
   UsageError,
-  verifyTargets
+  verifyTargets,
+  withoutSiteFeatures
 } from './lib/cli'
 import { DefaultHandlerSort } from '../src/handlers/exports'
 import { apply, IApplyResult } from './lib/apply'
@@ -50,6 +51,8 @@ import { formatResult, IFinding, verify } from './lib/verify'
  */
 interface IPlannedStep extends IStep {
   plan: { run: string[]; skipped: string[] }
+  /** The ids of the `scope: 'site'` features left out of the step (no `--site-features`). */
+  skippedSiteFeatures: string[]
 }
 
 /**
@@ -85,6 +88,12 @@ function printPlan(
           ', '
         )} (the tenant's term store: pass --taxonomy to apply it)`
       )
+    if (step.skippedSiteFeatures.length)
+      console.log(
+        `Skipped:  site collection feature(s) ${step.skippedSiteFeatures.join(
+          ', '
+        )} (they change the site collection of the target: pass --site-features to apply them)`
+      )
   }
   console.log('')
 }
@@ -102,15 +111,23 @@ function plannedSteps(
 ): { label: string; steps: IPlannedStep[]; verified: IPlannedStep[] } {
   const resolved = resolveTemplate(args)
   const schema = transformSchema(resolved.schema, args, resolved.manifest)
-  const planned = (step: IStep): IPlannedStep => ({
-    ...step,
-    plan: planHandlers(
-      step.schema,
-      handlers,
-      args.handlers,
-      args.taxonomy ? ['Taxonomy'] : []
-    )
-  })
+  const planned = (step: IStep): IPlannedStep => {
+    // Left out of the step itself, so `--verify` compares what was applied.
+    const features = args.siteFeatures
+      ? { schema: step.schema, left: [] }
+      : withoutSiteFeatures(step.schema)
+    return {
+      ...step,
+      schema: features.schema,
+      skippedSiteFeatures: features.left,
+      plan: planHandlers(
+        features.schema,
+        handlers,
+        args.handlers,
+        args.taxonomy ? ['Taxonomy'] : []
+      )
+    }
+  }
   if (args.mode !== 'project') {
     const step = planned({ source: resolved.label, schema })
     return { label: resolved.label, steps: [step], verified: [step] }
@@ -145,6 +162,7 @@ async function runSteps(
     const result = await apply(connection, step.schema, {
       handlers: step.plan.run,
       parameters: args.parameters,
+      siteFeatures: args.siteFeatures,
       prefix: `(provision${args.twice ? ` #${attempt}` : ''})`,
       onHandler: (handler) => console.log(`\n> ${handler}`)
     })

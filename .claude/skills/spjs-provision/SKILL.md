@@ -26,6 +26,7 @@ fixed.
 | `... --twice --strict` | Apply twice; exit 1 on any logged error |
 | `... --handlers SiteFields,Lists` | Only those (checked against the engine, exit 2 otherwise); Taxonomy too, when named |
 | `... --taxonomy` | Also apply the Taxonomy section: it writes to the tenant's term store, which every site shares |
+| `... --site-features` | Also apply features with `scope: "site"`: they change the target's site collection, which every web of it shares |
 | `... --mode cloud` | The subset PP365 applies when publishing a cloud template |
 | `... --mode project [--extensions <ids\|all\|none>]` | The project template and extensions, as the project setup's `ApplyTemplate` and `Hooks` steps apply them |
 | `... --verify [--exact]` | Then compare the template with the site (exit 1 on a finding) |
