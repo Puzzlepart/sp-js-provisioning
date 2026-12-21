@@ -7,6 +7,16 @@ For releases older than 1.3.6, see the git history.
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-21
+
+Templates can activate and deactivate site-collection-scoped features: a feature takes
+`"scope": "site"`, and templates without it work unchanged. A feature SharePoint refuses no longer
+stops the template, whatever its scope: it is logged as an error and the next one is tried, so a
+PP365 setup that used to stop at `Features` ends "completed with warnings". A drop-in for 1.6.1: no
+dependency changes, and like 1.4 to 1.6.1 it needs PnPjs 4 (PP365 1.15 or later). A template with a
+site-scoped feature needs this version: an older engine does not read `scope` and asks the web for
+the feature, which SharePoint refuses, and there that stops the template.
+
 ### Added
 
 - `Features` activates and deactivates site-collection-scoped features: `"scope": "site"` on a
@@ -17,10 +27,6 @@ For releases older than 1.3.6, see the git history.
   (the Agent Assets library of Copilot in SharePoint, for a `SHAREPOINT.md` uploaded by `Files`).
   `verify` compares a site-scoped feature with the site collection, compares the last entry of a
   feature listed twice, and reports a `scope` that is neither as not checked.
-- The runner and the integration suites leave site-scoped features out unless asked
-  (`npm run provision -- --site-features`): they change the site collection of the target, beyond
-  a subweb confirmed with `--allow-site` and beyond what removing a scratch web undoes. The
-  library applies them as the template says.
 
 ### Changed
 
@@ -29,6 +35,13 @@ For releases older than 1.3.6, see the git history.
   is a site-scoped feature without `scope: "site"`, one the account may not activate, or one the
   tenant does not have. In PP365 the setup ends "completed with warnings" where it used to stop
   at `Features`. A failed read of the web's features still stops the template.
+
+### Development
+
+- The runner and the integration suites leave site-scoped features out unless asked
+  (`npm run provision -- --site-features`): they change the site collection of the target, beyond
+  a subweb confirmed with `--allow-site` and beyond what removing a scratch web undoes. The
+  library applies them as the template says.
 
 ## [1.6.1] - 2026-11-18
 
@@ -671,7 +684,8 @@ Tooling only; nothing here ships in the package. Plan:
 
 - Content types are created and updated with fixed, deterministic ids from the template.
 
-[Unreleased]: https://github.com/Puzzlepart/sp-js-provisioning/compare/v1.6.1...HEAD
+[Unreleased]: https://github.com/Puzzlepart/sp-js-provisioning/compare/v1.6.2...HEAD
+[1.6.2]: https://github.com/Puzzlepart/sp-js-provisioning/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/Puzzlepart/sp-js-provisioning/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/Puzzlepart/sp-js-provisioning/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/Puzzlepart/sp-js-provisioning/compare/v1.5.0...v1.5.1

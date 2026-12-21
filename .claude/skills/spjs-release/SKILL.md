@@ -79,6 +79,11 @@ hunks: save `git diff -U3` of the lock, check out the committed lock, `git apply
 - 1.6.1 (2026-11-18, PP365's stress test of 1.6.0) is a drop-in for 1.6.0: no dependency changes.
   New errors PP365 users can see: a taxonomy list field that keeps another term set, and a data
   row's term SharePoint did not store (both were silent).
+- 1.6.2 (2026-12-21, site-scoped features) is a drop-in for 1.6.1: no dependency changes. PP365 1.16
+  takes it. New for PP365 users: a feature SharePoint refuses is a logged error, and the setup ends
+  "completed with warnings" where it stopped at `Features`. A template with a `scope: "site"`
+  feature needs this engine (an older one asks the web for it, and the refusal stops the
+  template), so a hosting package with one declares `minPPVersion` 1.16.0.
 - prosjektportalen-hosting packages declare `minPPVersion`; a package for 1.14.0 must still work
   with 1.3.15, so a template property that needs a newer engine raises `minPPVersion`.
 - Error messages, log levels and re-apply behaviour are what PP365 users see in the setup and the
