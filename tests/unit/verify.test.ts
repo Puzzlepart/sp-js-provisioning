@@ -201,6 +201,7 @@ describe('verify: tokens, per the engine', () => {
       }
     ])
     assert.equal(query.features, true)
+    assert.equal(query.siteFeatures, undefined)
     assert.deepEqual(
       expectations(schema, context, { handlers: ['Features'] }).handlers,
       ['Features']
@@ -809,6 +810,83 @@ describe('verify: what a re-apply leaves as it is', () => {
 })
 
 describe('verify: features, property bag and web settings', () => {
+  it('compares a site-scoped feature with the site collection, not the web', () => {
+    const template = {
+      Features: [
+        { id: 'AAAA0000-0000-0000-0000-000000000001', scope: 'site' },
+        { id: 'aaaa0000-0000-0000-0000-000000000002', scope: 'Site' },
+        { id: 'aaaa0000-0000-0000-0000-000000000003' }
+      ]
+    }
+    const query = queryOf(expectations(template, context))
+    assert.equal(query.features, true)
+    assert.equal(query.siteFeatures, true)
+    assert.equal(
+      queryOf(expectations({ Features: [template.Features[0]] }, context))
+        .features,
+      undefined
+    )
+    // The web has the site-scoped ids active and the site collection the web-scoped one: each is
+    // looked for where the template says.
+    assert.deepEqual(
+      findings(template, {
+        features: [
+          'aaaa0000-0000-0000-0000-000000000002',
+          'aaaa0000-0000-0000-0000-000000000003'
+        ],
+        siteFeatures: ['aaaa0000-0000-0000-0000-000000000001']
+      }),
+      [
+        'Features aaaa0000-0000-0000-0000-000000000002 (site collection): "active" -> "inactive"'
+      ]
+    )
+  })
+
+  it('does not compare a feature with an unknown scope with the web: it is not checked', () => {
+    // The handler leaves such a feature out, so the web having it active proves nothing.
+    const template = {
+      Features: [{ id: 'aaaa0000-0000-0000-0000-000000000001', scope: 'siet' }]
+    }
+    const expected = expectations(template, context)
+    assert.deepEqual(expected.features, [])
+    assert.deepEqual(
+      expected.notes.map((note) => `${note.handler} ${note.path}`),
+      ['Features aaaa0000-0000-0000-0000-000000000001']
+    )
+    assert.match(
+      expected.notes[0].reason,
+      /scope 'siet' is not 'web' or 'site'/
+    )
+    assert.deepEqual(queryOf(expected).features, undefined)
+    assert.deepEqual(queryOf(expected).siteFeatures, undefined)
+    assert.deepEqual(findings(template, { features: [], siteFeatures: [] }), [])
+  })
+
+  it('compares the last entry of a feature listed twice, per scope', () => {
+    // The handler follows each entry in order, so the last one is the state it leaves.
+    const id = 'aaaa0000-0000-0000-0000-000000000001'
+    const template = {
+      Features: [
+        { id, scope: 'site' },
+        { id: `{${id.toUpperCase()}}`, scope: 'site', deactivate: true },
+        { id, deactivate: true },
+        { id }
+      ]
+    }
+    assert.deepEqual(expectations(template, context).features, [
+      { id, active: false, site: true },
+      { id, active: true, site: false }
+    ])
+    assert.deepEqual(
+      findings(template, { features: [id], siteFeatures: [] }),
+      []
+    )
+    assert.deepEqual(findings(template, { features: [], siteFeatures: [id] }), [
+      `Features ${id} (site collection): "inactive" -> "active"`,
+      `Features ${id}: "active" -> "inactive"`
+    ])
+  })
+
   it('compares features, written property bag entries and settings', () => {
     const template = {
       Features: [

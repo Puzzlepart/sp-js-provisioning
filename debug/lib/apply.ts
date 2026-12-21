@@ -1,7 +1,7 @@
 import { Logger, LogLevel } from '@pnp/logging'
 import { DefaultHandlerSort } from '../../src/handlers/exports'
 import { WebProvisioner } from '../../src/webprovisioner'
-import { handlerOrder, planHandlers } from './cli'
+import { handlerOrder, planHandlers, withoutSiteFeatures } from './cli'
 import { ISiteConnection } from './connect'
 import { ILogRecord, startRun } from './logs'
 
@@ -15,6 +15,8 @@ import { ILogRecord, startRun } from './logs'
 export interface IApplyResult {
   order: string[]
   skipped: string[]
+  /** The ids of the site-collection-scoped features left out (applied only with `siteFeatures`). */
+  skippedSiteFeatures: string[]
   /** Every line the run logged, at Info and above. */
   entries: ILogRecord[]
   errors: ILogRecord[]
@@ -27,6 +29,11 @@ export interface IApplyOptions {
   handlers?: string[]
   /** Values for `{parameter:...}` tokens. */
   parameters?: Record<string, string>
+  /**
+   * Also apply the `scope: 'site'` features. They change the web's site collection, which removing
+   * a scratch web does not undo, so they are left out unless asked for.
+   */
+  siteFeatures?: boolean
   /** Print the engine's log lines with this prefix; without it the run is quiet. */
   prefix?: string
   /** Called as each handler starts. */
@@ -47,6 +54,10 @@ export async function apply(
   schema: Record<string, any>,
   options: IApplyOptions = {}
 ): Promise<IApplyResult> {
+  const skippedSiteFeatures = options.siteFeatures
+    ? []
+    : withoutSiteFeatures(schema).left
+  if (skippedSiteFeatures.length) schema = withoutSiteFeatures(schema).schema
   const plan = planHandlers(
     schema,
     handlerOrder(DefaultHandlerSort),
@@ -76,6 +87,7 @@ export async function apply(
   return {
     order,
     skipped: plan.skipped,
+    skippedSiteFeatures,
     entries: logs.entries.slice(),
     errors: logs.errors(),
     warnings: logs.warnings(),

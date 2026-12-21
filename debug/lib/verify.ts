@@ -311,7 +311,7 @@ export interface IExpected {
   }
   siteFields?: IExpectedField[]
   contentTypes?: IExpectedContentType[]
-  features?: Array<{ id: string; active: boolean }>
+  features?: Array<{ id: string; active: boolean; site: boolean }>
   security?: { groups: IExpectedGroup[]; web: IExpectedSecurable }
   lists?: IExpectedList[]
   files?: Array<{ url: string }>
@@ -603,10 +603,33 @@ export function expectations(
         }
         break
       case 'Features':
-        expected.features = section.map((feature: any) => ({
-          id: bareGuid(feature.id),
-          active: !feature.deactivate
-        }))
+        expected.features = []
+        for (const feature of section) {
+          // As the handler reads it: `web` unless the template says `site`, in any letter case.
+          const scope =
+            feature.scope === undefined || feature.scope === null
+              ? 'web'
+              : String(feature.scope).toLowerCase()
+          if (scope !== 'web' && scope !== 'site') {
+            note(
+              'Features',
+              String(feature.id),
+              `the scope '${feature.scope}' is not 'web' or 'site': the handler leaves the feature out`
+            )
+            continue
+          }
+          const entry = {
+            id: bareGuid(feature.id),
+            active: !feature.deactivate,
+            site: scope === 'site'
+          }
+          // A feature listed twice follows each entry in order: the last one is its state.
+          expected.features = expected.features
+            .filter(
+              (other) => other.id !== entry.id || other.site !== entry.site
+            )
+            .concat(entry)
+        }
         break
       case 'Security':
         expected.security = {
@@ -852,7 +875,12 @@ export function queryOf(expected: IExpected): ISiteQuery {
     query.siteFields = expected.siteFields.map((f) => f.name)
   if (expected.contentTypes)
     query.contentTypes = expected.contentTypes.map((ct) => ct.id)
-  if (expected.features) query.features = true
+  if (expected.features) {
+    if (expected.features.some((feature) => !feature.site))
+      query.features = true
+    if (expected.features.some((feature) => feature.site))
+      query.siteFeatures = true
+  }
   if (expected.security)
     query.security = {
       groups: expected.security.groups.map((group) => group.title)
@@ -1977,11 +2005,13 @@ export function diff(
   }
 
   for (const feature of expected.features || []) {
-    const active = (actual.features || []).includes(feature.id)
+    const active = (
+      (feature.site ? actual.siteFeatures : actual.features) || []
+    ).includes(feature.id)
     if (active !== feature.active)
       f.add(
         'Features',
-        feature.id,
+        feature.site ? `${feature.id} (site collection)` : feature.id,
         feature.active ? 'active' : 'inactive',
         active ? 'active' : 'inactive'
       )

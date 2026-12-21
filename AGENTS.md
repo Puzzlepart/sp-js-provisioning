@@ -62,7 +62,7 @@ code disagree, the code wins and the doc is fixed in the same change.
 | `npm run test:integration:ci`, `npm run check:reports -- test-results` | The suites as CI runs them (strict; JUnit and HTML to `test-results/`), and the check that the reports hold nothing `redact()` would replace |
 | `npm run test:integration [-- <Handler ...> \| all \| packages] [--keep]` | Integration suites against scratch webs (`all` adds `everything`; `packages` the hosting packages) |
 | `npm run build:fixtures` | Writes `all.json` from the handler fixtures |
-| `npm run provision -- --package <path> [--mode hub\|cloud\|project] [--twice] [--strict] [--verify] [--dry-run] [--taxonomy]` | Apply a template or a PP365 package by hand (Taxonomy only with `--taxonomy`) |
+| `npm run provision -- --package <path> [--mode hub\|cloud\|project] [--twice] [--strict] [--verify] [--dry-run] [--taxonomy] [--site-features]` | Apply a template or a PP365 package by hand (Taxonomy only with `--taxonomy`, site-scoped features only with `--site-features`) |
 | `npm run cleanup -- --webs \| --prefix 'SPJS Itest' [--apply]` | Remove leftovers (a plan unless `--apply`) |
 | `npm run verify -- --package <path> [--site <web>] [--exact]` | Compare a template with a web, read-only (exit 1 on a finding) |
 | `npm run inspect -- [--site <web>] [--prefix <text>]` | What a web holds, as JSON, read-only |

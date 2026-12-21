@@ -69,7 +69,7 @@ Current order:
 | -1 | `Taxonomy` | Creates term groups, term sets and terms (CSOM over HTTP) before the site columns that use them. |
 | 0 | `SiteFields` | Creates or updates web fields used by content types and lists. |
 | 1 | `ContentTypes` | Uses site fields and produces content types used by list bindings. |
-| 2 | `Features` | Activates or deactivates web features before list and page work. |
+| 2 | `Features` | Activates or deactivates web and site collection features before list, file and page work. |
 | 2.5 | `Security` | Creates site groups and applies web permissions; runs right before `Lists` so list `Security` can grant permissions to those groups. |
 | 3 | `Lists` | Creates lists, binds content types, adds list fields, field refs, and views. |
 | 4 | `Files` | Uploads files into folders and libraries the lists made, and sets their item properties. |
@@ -407,15 +407,17 @@ File: `src/handlers/features.ts`
 
 Responsibilities:
 
-- Activates or deactivates web features.
+- Activates or deactivates web features, and with `scope: 'site'` features of the web's site collection (`Site([web, webUrl]).features`; the account must be a site collection administrator).
 - Processes features sequentially.
-- Reads the active web features once and leaves a feature that is already in the requested state alone (logged at Info): SharePoint refuses to activate an active feature (500) and to deactivate an inactive one (400). `force` still re-activates an active feature; a feature listed twice follows each entry in order.
+- Reads the active features once per scope (the site collection's only when the template has a site-scoped feature) and leaves a feature that is already in the requested state alone (logged at Info): SharePoint refuses to activate an active feature (500) and to deactivate an inactive one (400). `force` still re-activates an active feature; a feature listed twice follows each entry in order.
+- A feature SharePoint refuses (a site-scoped one without `scope: 'site'`, one the account may not activate, one the tenant does not have) is logged as an error, naming it, and the next one is tried; so is a `scope` that is not `web` or `site`. When the site collection's features cannot be read, that is one error, naming the template's site-scoped features, and they are left as they are. Only a failed read of the web's features stops the template.
 
 Template contract:
 
 - `id`
 - `deactivate`
 - `force`
+- `scope` (`web`, the default, or `site`)
 
 ### `ComposedLook`
 
